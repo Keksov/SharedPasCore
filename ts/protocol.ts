@@ -181,6 +181,11 @@ export interface AudioSleepDrowseStopRequest {
   readonly type: "audio_sleep_drowse_stop"
 }
 
+export interface AudioSubscribeScheduleRequest {
+  readonly type: "audio_subscribe_schedule"
+  readonly filePath: string | null
+}
+
 export type AudioBrowserMessage =
   | AudioStartRequest
   | AudioStopRequest
@@ -192,6 +197,7 @@ export type AudioBrowserMessage =
   | AudioAlphaRelaxationStopRequest
   | AudioSleepDrowseStartRequest
   | AudioSleepDrowseStopRequest
+  | AudioSubscribeScheduleRequest
 
 export type BrowserMessage = BodyMonitorBrowserMessage | AudioBrowserMessage
 
@@ -781,6 +787,11 @@ export interface AudioScheduleLoadedEvent {
   readonly loadedAtMs?: number
 }
 
+export interface AudioScheduleChangedEvent {
+  readonly type: "audio_schedule_changed"
+  readonly filePath: string
+}
+
 export interface ReplayStartedEvent {
   readonly type: "replay_started"
   readonly sessionId: number
@@ -846,6 +857,7 @@ export type AudioServerEvent =
   | AudioRenderProgressEvent
   | AudioRenderDoneEvent
   | AudioScheduleLoadedEvent
+  | AudioScheduleChangedEvent
 
 export type ServerEvent = BodyMonitorServerEvent | AudioServerEvent
 
@@ -924,6 +936,10 @@ export const isBrowserMessage = (value: unknown): value is BrowserMessage => {
 
   if (value.type === "audio_sleep_drowse_stop") {
     return true
+  }
+
+  if (value.type === "audio_subscribe_schedule") {
+    return value.filePath === null || (typeof value.filePath === "string" && value.filePath.trim() !== "")
   }
 
   if (value.type === "replay_pause") {
