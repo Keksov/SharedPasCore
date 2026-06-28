@@ -1,0 +1,229 @@
+// Spectrogram WS protocol — additive message types for the live SpectrumCore
+// worker bridge (Spectrogram UI plan, DU1). The bun server spawns/manages a
+// long-lived SpectrumCoreFftwWorkerProbe and proxies JSON; the UI requests tiles
+// on demand by (timeStartSec, timeEndSec, zoom) over the overview pyramid.
+//
+// These types mirror the worker contract
+// (SpectrumCore/spec/fftw-worker-probe-contract.md) but use the camelCase,
+// discriminated-union shape the WS layer/UI consume. The server bridge maps
+// between these and the worker's on-the-wire fields (some snake_case, e.g.
+// win_func). Everything here is additive; no existing protocol type changes.
+
+export type SpectrogramDataMode = "magnitude" | "phase" | "uphase" | "reassign" | "pitch"
+export type SpectrogramFScale = "lin" | "log" | "mel" | "bark" | "erb" | "period"
+export type SpectrogramScale = "lin" | "sqrt" | "cbrt" | "log" | "4thrt" | "5thrt"
+export type SpectrogramChannelMode = "combined" | "separate"
+
+/**
+ * Analysis-affecting parameters. Per the render split (DU5), a change to any of
+ * these requires a worker reconfigure (re-analysis); intensity/palette params
+ * (scale/gain/drange/limit/saturation/palette) are applied client-side and live
+ * here only so a single open call can seed them.
+ */
+export interface SpectrogramAnalysisParams {
+  readonly window?: number
+  readonly zeroPaddingFactor?: number
+  readonly hop?: number
+  readonly overlap?: number
+  readonly channel?: number
+  readonly winFunc?: string
+  readonly data?: SpectrogramDataMode
+  readonly fscale?: SpectrogramFScale
+  readonly scale?: SpectrogramScale
+  readonly start?: number
+  readonly stop?: number
+  readonly gain?: number
+  readonly frequencyGain?: number
+  readonly drange?: number
+  readonly limit?: number
+  readonly saturation?: number
+  readonly mode?: SpectrogramChannelMode
+}
+
+// ── client -> server ───────────────────────────────────────────────────────
+
+export interface SpectrogramOpenRequest extends SpectrogramAnalysisParams {
+  readonly type: "spectrogram:open"
+  readonly requestId: string
+  /** Selected track; the server resolves its WAV source (U1.2). */
+  readonly trackId?: string
+}
+
+export interface SpectrogramReconfigureRequest extends SpectrogramAnalysisParams {
+  readonly type: "spectrogram:reconfigure"
+  readonly requestId: string
+  readonly analysisId: string
+}
+
+export interface SpectrogramGetTileRequest {
+  readonly type: "spectrogram:get-tile"
+  readonly requestId: string
+  readonly analysisId: string
+  readonly timeStartSec: number
+  readonly timeEndSec: number
+  /** Overview-pyramid tier; 0 = full resolution (default). */
+  readonly zoom?: number
+  readonly viewBinCount: number
+}
+
+export interface SpectrogramPointQueryRequest {
+  readonly type: "spectrogram:point-query"
+  readonly requestId: string
+  readonly analysisId: string
+  readonly timeSec: number
+  readonly frequencyHz: number
+}
+
+export interface SpectrogramAreaQueryRequest {
+  readonly type: "spectrogram:area-query"
+  readonly requestId: string
+  readonly analysisId: string
+  readonly timeStartSec: number
+  readonly timeEndSec: number
+  readonly freqStartHz: number
+  readonly freqEndHz: number
+}
+
+export interface SpectrogramCloseRequest {
+  readonly type: "spectrogram:close"
+  readonly requestId: string
+  readonly analysisId: string
+}
+
+export type SpectrogramClientMessage =
+  | SpectrogramOpenRequest
+  | SpectrogramReconfigureRequest
+  | SpectrogramGetTileRequest
+  | SpectrogramPointQueryRequest
+  | SpectrogramAreaQueryRequest
+  | SpectrogramCloseRequest
+
+// ── server -> client ───────────────────────────────────────────────────────
+
+export interface SpectrogramAnalysisInfo {
+  readonly analysisId: string
+  readonly sampleRate: number
+  readonly windowSize: number
+  readonly hopSize: number
+  readonly fftLength: number
+  readonly zeroPaddingFactor: number
+  readonly binCount: number
+  readonly frameCount: number
+  readonly durationSec: number
+  readonly data: SpectrogramDataMode
+  readonly fscale: SpectrogramFScale
+  readonly scale: SpectrogramScale
+  readonly startHz: number
+  readonly stopHz: number
+  readonly mode: SpectrogramChannelMode
+}
+
+export interface SpectrogramTileFrame {
+  readonly frameIndex: number
+  readonly timeSec: number
+  /** Linear-magnitude values (DU5), one per display bin. */
+  readonly bins: readonly number[]
+}
+
+export interface SpectrogramTile {
+  readonly analysisId: string
+  readonly frameStart: number
+  /** Requested full-resolution frame span. */
+  readonly frameCount: number
+  /** Number of frames actually emitted (== frames.length). */
+  readonly emittedFrameCount: number
+  /** Clamped overview-pyramid tier the tile was served from. */
+  readonly zoom: number
+  readonly binStart: number
+  readonly binCount: number
+  readonly data: SpectrogramDataMode
+  readonly fscale: SpectrogramFScale
+  readonly viewStartHz: number
+  readonly viewStopHz: number
+  /** Display-bin -> frequency map (honours fscale); length == binCount. */
+  readonly binFrequenciesHz: readonly number[]
+  readonly frames: readonly SpectrogramTileFrame[]
+}
+
+export interface SpectrogramPointResult {
+  readonly analysisId: string
+  readonly frameIndex: number
+  readonly binIndex: number
+  readonly frameTimeSec: number
+  readonly binHz: number
+  readonly value: number
+  readonly magnitude: number
+  readonly db: number
+  readonly displayDb: number
+  readonly normalized: number
+  readonly scaled: number
+  readonly phase: number
+  readonly unwrappedPhase: number
+}
+
+export interface SpectrogramAreaResult {
+  readonly analysisId: string
+  readonly frameStart: number
+  readonly frameEnd: number
+  readonly binStart: number
+  readonly binEnd: number
+  readonly cellCount: number
+  readonly meanValue: number
+  readonly peakValue: number
+  readonly peakFrameIndex: number
+  readonly peakBinIndex: number
+  readonly peakTimeSec: number
+  readonly peakFreqHz: number
+}
+
+export interface SpectrogramOpenedMessage {
+  readonly type: "spectrogram:opened"
+  readonly requestId: string
+  readonly analysis: SpectrogramAnalysisInfo
+}
+
+export interface SpectrogramReconfiguredMessage {
+  readonly type: "spectrogram:reconfigured"
+  readonly requestId: string
+  readonly analysis: SpectrogramAnalysisInfo
+}
+
+export interface SpectrogramTileMessage {
+  readonly type: "spectrogram:tile"
+  readonly requestId: string
+  readonly tile: SpectrogramTile
+}
+
+export interface SpectrogramPointMessage {
+  readonly type: "spectrogram:point"
+  readonly requestId: string
+  readonly point: SpectrogramPointResult
+}
+
+export interface SpectrogramAreaMessage {
+  readonly type: "spectrogram:area"
+  readonly requestId: string
+  readonly area: SpectrogramAreaResult
+}
+
+export interface SpectrogramClosedMessage {
+  readonly type: "spectrogram:closed"
+  readonly requestId: string
+  readonly analysisId: string
+}
+
+export interface SpectrogramErrorMessage {
+  readonly type: "spectrogram:error"
+  readonly requestId: string
+  readonly analysisId?: string
+  readonly error: string
+}
+
+export type SpectrogramServerMessage =
+  | SpectrogramOpenedMessage
+  | SpectrogramReconfiguredMessage
+  | SpectrogramTileMessage
+  | SpectrogramPointMessage
+  | SpectrogramAreaMessage
+  | SpectrogramClosedMessage
+  | SpectrogramErrorMessage
