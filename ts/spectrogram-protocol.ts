@@ -45,7 +45,9 @@ export interface SpectrogramAnalysisParams {
 export interface SpectrogramOpenRequest extends SpectrogramAnalysisParams {
   readonly type: "spectrogram:open"
   readonly requestId: string
-  /** Selected track; the server resolves its WAV source (U1.2). */
+  /** Selected audio source path; the server authorizes + resolves it to a WAV (U1.2). */
+  readonly filePath?: string
+  /** Alternative addressing by selected track id (reserved; server resolves the path). */
   readonly trackId?: string
 }
 
@@ -227,3 +229,25 @@ export type SpectrogramServerMessage =
   | SpectrogramAreaMessage
   | SpectrogramClosedMessage
   | SpectrogramErrorMessage
+
+const SPECTROGRAM_CLIENT_TYPES: ReadonlySet<string> = new Set([
+  "spectrogram:open",
+  "spectrogram:reconfigure",
+  "spectrogram:get-tile",
+  "spectrogram:point-query",
+  "spectrogram:area-query",
+  "spectrogram:close",
+])
+
+/** Narrow an arbitrary parsed WS payload to a spectrogram client message. */
+export const isSpectrogramClientMessage = (aValue: unknown): aValue is SpectrogramClientMessage => {
+  if (typeof aValue !== "object" || aValue === null) {
+    return false
+  }
+  const candidate = aValue as { type?: unknown; requestId?: unknown }
+  return (
+    typeof candidate.type === "string" &&
+    SPECTROGRAM_CLIENT_TYPES.has(candidate.type) &&
+    typeof candidate.requestId === "string"
+  )
+}
