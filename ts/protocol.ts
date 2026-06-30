@@ -1347,3 +1347,4 @@ export const parseEegDiagnosticsFromJson = (value: unknown): BodyMonitorEegDiagn
     errorStage: typeof value.error_stage === "string" ? value.error_stage : undefined,
   }
 }
+export * from './spectrogram-protocol'
