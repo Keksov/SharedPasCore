@@ -124,7 +124,7 @@ export interface SpectrogramTileFrame {
   readonly frameIndex: number
   readonly timeSec: number
   /** Linear-magnitude values (DU5), one per display bin. */
-  readonly bins: readonly number[]
+  readonly bins?: readonly number[]
 }
 
 export interface SpectrogramTile {
@@ -144,6 +144,13 @@ export interface SpectrogramTile {
   readonly viewStopHz: number
   /** Display-bin -> frequency map (honours fscale); length == binCount. */
   readonly binFrequenciesHz: readonly number[]
+  /**
+   * SF11.6: linear-magnitude values as a base64-encoded little-endian Float32Array,
+   * row-major [frame][bin], length `emittedFrameCount * binCount`. Replaces per-bin JSON
+   * (kills FloatToStrF in the worker + number parse/stringify at every hop). When present,
+   * this is the canonical bin data; `frames[].bins` is omitted.
+   */
+  readonly binsB64?: string
   readonly frames: readonly SpectrogramTileFrame[]
 }
 
