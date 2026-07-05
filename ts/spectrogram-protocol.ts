@@ -66,6 +66,13 @@ export interface SpectrogramGetTileRequest {
   /** Overview-pyramid tier; 0 = full resolution (default). */
   readonly zoom?: number
   readonly viewBinCount: number
+  /**
+   * SF17.4: optional per-tile FFT window override (variant C). When set (and it differs
+   * from the analysis window), the worker serves this tile from a lazy sibling analysis
+   * with this window — sharper time detail at high zoom, computed for the visible tile
+   * only (no whole-track reconfigure). Omitted/0 = use the analysis's configured window.
+   */
+  readonly windowOverride?: number
 }
 
 export interface SpectrogramPointQueryRequest {
