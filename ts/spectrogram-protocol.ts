@@ -99,10 +99,23 @@ export interface SpectrogramCloseRequest {
   readonly analysisId: string
 }
 
+// SF24.1: waveform peaks (min/max envelope + RMS per bucket) over a time range at a
+// requested resolution — the backend-computed waveform (variant A).
+export interface SpectrogramGetPeaksRequest {
+  readonly type: "spectrogram:get-peaks"
+  readonly requestId: string
+  readonly analysisId: string
+  readonly timeStartSec: number
+  readonly timeEndSec: number
+  /** Number of buckets (columns) to summarise the range into. */
+  readonly buckets: number
+}
+
 export type SpectrogramClientMessage =
   | SpectrogramOpenRequest
   | SpectrogramReconfigureRequest
   | SpectrogramGetTileRequest
+  | SpectrogramGetPeaksRequest
   | SpectrogramPointQueryRequest
   | SpectrogramAreaQueryRequest
   | SpectrogramCloseRequest
@@ -235,10 +248,22 @@ export interface SpectrogramErrorMessage {
   readonly error: string
 }
 
+// SF24.1: waveform peaks response. `peaksB64` is a base64 little-endian float32 blob,
+// interleaved [min, max, rms] per bucket (3 * buckets floats).
+export interface SpectrogramPeaksMessage {
+  readonly type: "spectrogram:peaks"
+  readonly requestId: string
+  readonly buckets: number
+  readonly sampleRate: number
+  readonly durationSec: number
+  readonly peaksB64: string
+}
+
 export type SpectrogramServerMessage =
   | SpectrogramOpenedMessage
   | SpectrogramReconfiguredMessage
   | SpectrogramTileMessage
+  | SpectrogramPeaksMessage
   | SpectrogramPointMessage
   | SpectrogramAreaMessage
   | SpectrogramClosedMessage
@@ -248,6 +273,7 @@ const SPECTROGRAM_CLIENT_TYPES: ReadonlySet<string> = new Set([
   "spectrogram:open",
   "spectrogram:reconfigure",
   "spectrogram:get-tile",
+  "spectrogram:get-peaks",
   "spectrogram:point-query",
   "spectrogram:area-query",
   "spectrogram:close",
