@@ -132,6 +132,9 @@ export interface SpectrogramAnalysisInfo {
   readonly binCount: number
   readonly frameCount: number
   readonly durationSec: number
+  /** GT7.1: source file channel count (1 = mono, 2 = stereo) — lets the client size the stack
+      without decoding the WAV. */
+  readonly channelCount: number
   readonly data: SpectrogramDataMode
   readonly fscale: SpectrogramFScale
   readonly scale: SpectrogramScale
