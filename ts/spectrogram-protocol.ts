@@ -49,6 +49,11 @@ export interface SpectrogramOpenRequest extends SpectrogramAnalysisParams {
   readonly filePath?: string
   /** Alternative addressing by selected track id (reserved; server resolves the path). */
   readonly trackId?: string
+  /**
+   * GT4.3 (GT-D17): for a `.gnaural` source, analyze a SOLO render with only these voice ids
+   * audible (all others muted) — the audio of exactly a lane's voice set. Omitted/empty = full mix.
+   */
+  readonly soloVoiceIds?: readonly number[]
 }
 
 export interface SpectrogramReconfigureRequest extends SpectrogramAnalysisParams {
