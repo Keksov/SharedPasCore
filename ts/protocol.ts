@@ -214,6 +214,60 @@ export interface AudioPresetsResponse {
   readonly items: readonly PresetTreeNode[]
 }
 
+// file-browser (FB-D1): shared shapes for the universal file-open dialog. The server's
+// FileSourceProvider produces these; the UI (via @protocol) consumes them. Defined once here so
+// server and UI never drift. Provider methods/registry stay server-side (fs-browser-provider.ts).
+export type FsEntryKind = 'dir' | 'file'
+
+export interface FsEntry {
+  readonly name: string
+  readonly path: string
+  readonly isDir: boolean
+  readonly isSymlink: boolean
+  readonly size: number
+  readonly mtimeMs: number
+  readonly ext: string
+  readonly kind: FsEntryKind
+}
+
+export type FsRootKind = 'drive' | 'root' | 'home' | 'known' | 'volume'
+
+export interface FsRoot {
+  readonly id: string
+  readonly label: string
+  readonly path: string
+  readonly kind: FsRootKind
+}
+
+export interface ListDirResult {
+  readonly path: string
+  readonly parent: string | null
+  readonly entries: readonly FsEntry[]
+}
+
+export interface StatResult {
+  readonly path: string
+  readonly exists: boolean
+  readonly isDir: boolean
+  readonly isFile: boolean
+  readonly size: number
+  readonly mtimeMs: number
+}
+
+// Envelope for GET /fs/roots on the loopback browse server (FB-D2).
+export interface FsRootsResponse {
+  readonly provider: string
+  readonly roots: readonly FsRoot[]
+}
+
+// GET /api/fs/info on the main server: advertises the loopback browse server, only to loopback
+// callers (FB-D2). Remote callers get available:false / url:null.
+export interface FsInfoResponse {
+  readonly available: boolean
+  readonly url: string | null
+  readonly providers: readonly string[]
+}
+
 export interface AudioEditorDocumentResponse {
   readonly filePath: string
   readonly content: string
