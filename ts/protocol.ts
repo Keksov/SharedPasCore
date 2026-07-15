@@ -346,6 +346,69 @@ export interface AudioScheduleVoicePatchResponse {
   readonly voiceIndex: number
 }
 
+// project-store (PR-D5): the "Project" entity — a per-source-file folder under the user-data root
+// holding subsystem-owned sections (project.scp.json) and the undo journal. Server core is
+// MindWaveCore/server/project-store.ts; the UI talks REST /api/projects*. Defined once here so
+// server and UI never drift.
+export type ProjectSourceStatus = "ok" | "missing"
+
+export interface ProjectSourceInfo {
+  readonly path: string
+  readonly sizeBytes: number | null
+  readonly modifiedAtMs: number | null
+}
+
+export interface ProjectInfo {
+  readonly id: string
+  readonly dir: string
+  readonly source: ProjectSourceInfo
+  readonly sourceStatus: ProjectSourceStatus
+  readonly createdAt: string
+  readonly updatedAt: string
+  readonly sections: readonly string[]
+}
+
+export interface ProjectOpenRequest {
+  readonly path: string
+}
+
+export interface ProjectListResponse {
+  readonly projects: readonly ProjectInfo[]
+}
+
+export interface ProjectSectionResponse {
+  readonly id: string
+  readonly name: string
+  readonly value: unknown
+}
+
+export interface ProjectSectionPutRequest {
+  readonly id: string
+  readonly name: string
+  /** null removes the section (a project stores only its own overrides, PR-D13). */
+  readonly value: unknown
+}
+
+export interface ProjectUndoResponse {
+  readonly id: string
+  readonly journal: unknown
+}
+
+export interface ProjectUndoPutRequest {
+  readonly id: string
+  /** null clears the journal file. */
+  readonly journal: unknown
+}
+
+export interface ProjectRelinkRequest {
+  readonly id: string
+  readonly path: string
+}
+
+export interface ProjectSettings {
+  readonly userDataRoot: string
+}
+
 export type LogSessionKind = "scan" | "monitor"
 
 export type LogSessionStatus = "active" | "completed" | "failed" | "interrupted"
