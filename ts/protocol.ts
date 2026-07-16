@@ -409,6 +409,17 @@ export interface ProjectSettings {
   readonly userDataRoot: string
 }
 
+export interface ProjectSettingsPatchRequest {
+  /** '' resets to the built-in default (%LOCALAPPDATA%\KKSoundCore). */
+  readonly userDataRoot: string
+}
+
+export interface ProjectSettingsResponse {
+  readonly userDataRoot: string
+  /** The root the server actually uses: the configured value, or the built-in default when unset. */
+  readonly effectiveUserDataRoot: string
+}
+
 export type LogSessionKind = "scan" | "monitor"
 
 export type LogSessionStatus = "active" | "completed" | "failed" | "interrupted"
