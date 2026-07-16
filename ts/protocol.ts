@@ -346,6 +346,23 @@ export interface AudioScheduleVoicePatchResponse {
   readonly voiceIndex: number
 }
 
+// project-store PR2.4 (owner req 9): live in-memory mute for the RUNNING engine — persistence of
+// voice colour/hidden/muted lives in the project's voiceState section, not in the .gnaural file.
+export interface AudioVoiceMuteItem {
+  /** Voice INDEX in dump order (the engine's mute_voice addresses positions, not <id>). */
+  readonly voiceIndex: number
+  readonly muted: boolean
+}
+
+export interface AudioVoiceMuteRequest {
+  readonly path: string
+  readonly items: readonly AudioVoiceMuteItem[]
+}
+
+export interface AudioVoiceMuteResponse {
+  readonly applied: number
+}
+
 // project-store (PR-D5): the "Project" entity — a per-source-file folder under the user-data root
 // holding subsystem-owned sections (project.scp.json) and the undo journal. Server core is
 // MindWaveCore/server/project-store.ts; the UI talks REST /api/projects*. Defined once here so
