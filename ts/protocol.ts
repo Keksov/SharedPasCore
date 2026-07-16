@@ -870,6 +870,8 @@ export interface AudioStatusEvent {
 export interface AudioProgressEvent {
   readonly type: "audio_progress"
   readonly positionSec: number
+  /** 1-based loop index during multi-loop playback (TP2.2). Absent for single-loop or an older cli. */
+  readonly loop?: number
 }
 
 export interface AudioErrorEvent {
