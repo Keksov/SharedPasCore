@@ -409,15 +409,25 @@ export interface ProjectSettings {
   readonly userDataRoot: string
 }
 
+export interface ProjectsMigrationSummary {
+  readonly copied: number
+  readonly skipped: number
+}
+
 export interface ProjectSettingsPatchRequest {
   /** '' resets to the built-in default (%LOCALAPPDATA%\KKSoundCore). */
   readonly userDataRoot: string
+  /** PR3.2: copy the projects tree from the previous root into the new one before switching.
+   *  Existing destination folders are skipped; the old root is never deleted. */
+  readonly migrate?: boolean
 }
 
 export interface ProjectSettingsResponse {
   readonly userDataRoot: string
   /** The root the server actually uses: the configured value, or the built-in default when unset. */
   readonly effectiveUserDataRoot: string
+  /** Present when the PATCH ran a migration. */
+  readonly migrated?: ProjectsMigrationSummary
 }
 
 export type LogSessionKind = "scan" | "monitor"
