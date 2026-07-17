@@ -422,6 +422,13 @@ export interface ProjectRelinkRequest {
   readonly path: string
 }
 
+/** PR5.2 (PR-D10): import a text export bundle; the bundle shape is validated server-side. */
+export interface ProjectImportRequest {
+  readonly bundle: unknown
+  /** Replace an existing project for the same source file (the 409-conflict escape hatch). */
+  readonly overwrite?: boolean
+}
+
 export interface ProjectSettings {
   readonly userDataRoot: string
 }
