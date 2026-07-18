@@ -131,10 +131,6 @@ export type AudioTransportState = "idle" | "loading" | "playing" | "paused" | "s
 
 export type AudioRenderState = "idle" | "rendering" | "ready" | "failed"
 
-export interface AudioSettings {
-  readonly presetsRoot: string
-}
-
 export interface AudioStartRequest {
   readonly type: "audio_start"
   readonly filePath: string
