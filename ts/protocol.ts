@@ -201,19 +201,6 @@ export type AudioBrowserMessage =
 
 export type BrowserMessage = BodyMonitorBrowserMessage | AudioBrowserMessage
 
-export interface PresetTreeNode {
-  readonly name: string
-  readonly path: string
-  readonly isDir: boolean
-  readonly fileKind?: AudioFileKind
-  readonly children?: readonly PresetTreeNode[]
-}
-
-export interface AudioPresetsResponse {
-  readonly presetsRoot: string
-  readonly items: readonly PresetTreeNode[]
-}
-
 // file-browser (FB-D1): shared shapes for the universal file-open dialog. The server's
 // FileSourceProvider produces these; the UI (via @protocol) consumes them. Defined once here so
 // server and UI never drift. Provider methods/registry stay server-side (fs-browser-provider.ts).
