@@ -402,6 +402,82 @@ export interface ProjectUndoPutRequest {
   readonly journal: unknown
 }
 
+// undo-versioned-log (VL3.1, VL-D4): the per-project append-only commit log — the versioned
+// replacement for the whole-journal undo.json transport (which becomes legacy and is removed at
+// VL4.4). Server core is MindWaveCore/server/version-log-store.ts; REST /api/projects/undo-log*.
+// A commit is content-opaque for the server: payload semantics live in the editor (VL-D1).
+export type ProjectUndoLogCommitType = "snapshot" | "delta" | "meta"
+
+export interface ProjectUndoLogCommitInput {
+  readonly cid: string
+  /** cid of the parent commit; null only for the root of an empty log (S3). */
+  readonly parent: string | null
+  readonly type: ProjectUndoLogCommitType
+  readonly atMs: number
+  readonly payload: unknown
+}
+
+export interface ProjectUndoLogCommit extends ProjectUndoLogCommitInput {
+  /** Server-assigned, strictly increasing in write order (S4). */
+  readonly seq: number
+}
+
+export interface ProjectUndoLogRefs {
+  readonly main: string | null
+  readonly head: string | null
+  readonly tags: Readonly<Record<string, string>>
+}
+
+/** GC limits (VL-D6): 0/absent = unlimited; the client forwards the editor's undo settings. */
+export interface ProjectUndoLogGcPolicy {
+  readonly maxCommits?: number
+  readonly maxAgeMs?: number
+  readonly maxBytes?: number
+}
+
+export interface ProjectUndoLogAppendRequest {
+  readonly id: string
+  readonly commits: readonly ProjectUndoLogCommitInput[]
+  /** Move refs.main to the last batch commit present in the log after the call (S5). */
+  readonly advanceMain?: boolean
+  readonly gc?: ProjectUndoLogGcPolicy
+}
+
+/** 200 on full acceptance; 409 with the SAME body when the batch was cut at rejectedFrom (S3 —
+ *  the accepted prefix IS persisted, the client reconciles by re-reading the chain). */
+export interface ProjectUndoLogAppendResponse {
+  readonly id: string
+  readonly appended: number
+  readonly skipped: number
+  readonly rejectedFrom: string | null
+  readonly refs: ProjectUndoLogRefs
+}
+
+export interface ProjectUndoLogChainResponse {
+  readonly id: string
+  /** Newest-first: commits[0] is `from`, each next one is the parent of the previous. */
+  readonly commits: readonly ProjectUndoLogCommit[]
+  readonly refs: ProjectUndoLogRefs
+  readonly hasMore: boolean
+}
+
+export interface ProjectUndoLogRefsRequest {
+  readonly id: string
+  readonly main?: string | null
+  readonly head?: string | null
+  /** name -> cid to set, name -> null to delete the tag (VL-D9). */
+  readonly tags?: Readonly<Record<string, string | null>>
+}
+
+export interface ProjectUndoLogRefsResponse {
+  readonly id: string
+  readonly refs: ProjectUndoLogRefs
+}
+
+export interface ProjectUndoLogClearRequest {
+  readonly id: string
+}
+
 export interface ProjectRelinkRequest {
   readonly id: string
   readonly path: string
