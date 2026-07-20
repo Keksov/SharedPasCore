@@ -366,6 +366,8 @@ export interface ProjectInfo {
   readonly createdAt: string
   readonly updatedAt: string
   readonly sections: readonly string[]
+  /** undo-global-journal UG4.2 (req 6): on-disk size of the project's undo.json (null = none). */
+  readonly undoJournalBytes: number | null
 }
 
 export interface ProjectOpenRequest {
