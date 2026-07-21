@@ -347,7 +347,7 @@ export interface AudioVoiceMuteResponse {
 }
 
 // project-store (PR-D5): the "Project" entity — a per-source-file folder under the user-data root
-// holding subsystem-owned sections (project.scp.json) and the undo journal. Server core is
+// holding subsystem-owned sections (project.scp.json) and the undo-log commit log. Server core is
 // MindWaveCore/server/project-store.ts; the UI talks REST /api/projects*. Defined once here so
 // server and UI never drift.
 export type ProjectSourceStatus = "ok" | "missing"
@@ -366,7 +366,8 @@ export interface ProjectInfo {
   readonly createdAt: string
   readonly updatedAt: string
   readonly sections: readonly string[]
-  /** undo-global-journal UG4.2 (req 6): on-disk size of the project's undo.json (null = none). */
+  /** undo-global-journal UG4.2 (req 6) + undo-legacy-removal UR-D3: on-disk size of the
+   *  project's undo-log/ folder (null = none). */
   readonly undoJournalBytes: number | null
 }
 
@@ -391,20 +392,9 @@ export interface ProjectSectionPutRequest {
   readonly value: unknown
 }
 
-export interface ProjectUndoResponse {
-  readonly id: string
-  readonly journal: unknown
-}
-
-export interface ProjectUndoPutRequest {
-  readonly id: string
-  /** null clears the journal file. */
-  readonly journal: unknown
-}
-
 // undo-versioned-log (VL3.1, VL-D4): the per-project append-only commit log — the versioned
-// replacement for the whole-journal undo.json transport (which becomes legacy and is removed at
-// VL4.4). Server core is MindWaveCore/server/version-log-store.ts; REST /api/projects/undo-log*.
+// replacement for the whole-journal undo.json transport (fully removed at undo-legacy-removal).
+// Server core is MindWaveCore/server/version-log-store.ts; REST /api/projects/undo-log*.
 // A commit is content-opaque for the server: payload semantics live in the editor (VL-D1).
 export type ProjectUndoLogCommitType = "snapshot" | "delta" | "meta"
 
