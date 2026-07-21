@@ -468,6 +468,40 @@ export interface ProjectUndoLogClearRequest {
   readonly id: string
 }
 
+// undo-orphan-branches (OB-D1/OB-D5): abandoned lines of the log — flat tips, newest first.
+// GET /api/projects/undo-log/branches lists them; the branch content itself is read with the
+// ordinary chain GET (from=tip&limit=commits). POST /api/projects/undo-log/delete-branch removes
+// exactly the tip's exclusive suffix (409 when a tag protects it).
+export interface ProjectUndoLogBranch {
+  readonly tip: string
+  /** Nearest {main, head}-reachable ancestor, or null (graft/cut root); not part of the chain. */
+  readonly forkParent: string | null
+  /** Chain length above forkParent. */
+  readonly commits: number
+  /** What delete-branch would remove — the suffix owned by this tip alone. */
+  readonly exclusiveCommits: number
+  readonly fromMs: number
+  readonly toMs: number
+  readonly snapshots: number
+  /** Tag names pointing into the chain (GC-protection badges; they also block deletion). */
+  readonly tags: readonly string[]
+}
+
+export interface ProjectUndoLogBranchesResponse {
+  readonly id: string
+  readonly branches: readonly ProjectUndoLogBranch[]
+}
+
+export interface ProjectUndoLogDeleteBranchRequest {
+  readonly id: string
+  readonly tip: string
+}
+
+export interface ProjectUndoLogDeleteBranchResponse {
+  readonly id: string
+  readonly deleted: number
+}
+
 export interface ProjectRelinkRequest {
   readonly id: string
   readonly path: string
