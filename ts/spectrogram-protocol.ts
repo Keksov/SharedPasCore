@@ -213,10 +213,27 @@ export interface SpectrogramAreaResult {
   readonly peakFreqHz: number
 }
 
+/** incremental-resynth IR4.1: a time window whose spectrum/envelope an edit changed. */
+export interface SpectrogramChangedWindow {
+  readonly startSec: number
+  readonly endSec: number
+}
+
 export interface SpectrogramOpenedMessage {
   readonly type: "spectrogram:opened"
   readonly requestId: string
   readonly analysis: SpectrogramAnalysisInfo
+  /**
+   * incremental-resynth IR4.1: present when this open re-analyzed an EDITED version of a file the
+   * session already had open, and the edit was localized. The analysisId is deliberately the same as
+   * before, and only these windows changed — so a client may keep every cached tile outside them
+   * instead of starting from an empty cache.
+   *
+   * Absent = treat the analysis as new and drop everything (a fresh file, a reconfigure, an edit
+   * too broad to localize). The windows are in SOURCE time and do NOT yet include the STFT window
+   * smear: a client must widen them by its own window/hop before deciding what to drop.
+   */
+  readonly patchedWindows?: readonly SpectrogramChangedWindow[]
 }
 
 export interface SpectrogramReconfiguredMessage {
