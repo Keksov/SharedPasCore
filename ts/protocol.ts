@@ -384,7 +384,17 @@ export interface ProjectUndoLogGcPolicy {
   readonly maxBytes?: number
 }
 
-export interface ProjectUndoLogAppendRequest {
+/**
+ * track-editor TE4.1 (TE-D15): which log of the project a call addresses. Absent — the MAIN undo log,
+ * i.e. every pre-existing caller keeps its meaning. A name selects that project's named DRAFT log (the
+ * per-track editor's unapplied changes), which lives in its own directory, so the main log's clear/GC
+ * never reaches it. Validated server-side as one safe path segment; a bad name is a 400.
+ */
+export interface ProjectUndoLogTarget {
+  readonly log?: string
+}
+
+export interface ProjectUndoLogAppendRequest extends ProjectUndoLogTarget {
   readonly id: string
   readonly commits: readonly ProjectUndoLogCommitInput[]
   /** Move refs.main to the last batch commit present in the log after the call (S5). */
@@ -410,7 +420,7 @@ export interface ProjectUndoLogChainResponse {
   readonly hasMore: boolean
 }
 
-export interface ProjectUndoLogRefsRequest {
+export interface ProjectUndoLogRefsRequest extends ProjectUndoLogTarget {
   readonly id: string
   readonly main?: string | null
   readonly head?: string | null
@@ -423,7 +433,7 @@ export interface ProjectUndoLogRefsResponse {
   readonly refs: ProjectUndoLogRefs
 }
 
-export interface ProjectUndoLogClearRequest {
+export interface ProjectUndoLogClearRequest extends ProjectUndoLogTarget {
   readonly id: string
 }
 
@@ -451,7 +461,7 @@ export interface ProjectUndoLogBranchesResponse {
   readonly branches: readonly ProjectUndoLogBranch[]
 }
 
-export interface ProjectUndoLogDeleteBranchRequest {
+export interface ProjectUndoLogDeleteBranchRequest extends ProjectUndoLogTarget {
   readonly id: string
   readonly tip: string
 }
