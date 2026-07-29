@@ -263,52 +263,12 @@ export interface AudioEditorSaveRequest {
   readonly expectedModifiedAtMs: number
 }
 
-export interface AudioEditorAutosaveRequest {
-  readonly path: string
-  readonly content: string
-}
 
 export interface AudioEditorSaveResponse {
   readonly filePath: string
   readonly modifiedAtMs: number
   readonly savedAt: string
   readonly changed: boolean
-  readonly historyFileName: string | null
-}
-
-export interface AudioEditorHistoryEntry {
-  readonly fileName: string
-  readonly createdAt: string
-  readonly modifiedAtMs: number
-  readonly size: number
-  readonly isAutosave: boolean
-}
-
-export interface AudioEditorHistoryResponse {
-  readonly filePath: string
-  readonly items: readonly AudioEditorHistoryEntry[]
-}
-
-export interface AudioEditorHistoryContentResponse {
-  readonly filePath: string
-  readonly historyFileName: string
-  readonly content: string
-  readonly modifiedAtMs: number
-  readonly isAutosave: boolean
-}
-
-export interface AudioEditorRestoreRequest {
-  readonly path: string
-  readonly historyFileName: string
-  readonly expectedModifiedAtMs: number
-}
-
-export interface AudioEditorRestoreResponse {
-  readonly filePath: string
-  readonly modifiedAtMs: number
-  readonly restoredAt: string
-  readonly restoredFrom: string
-  readonly historyFileName: string
 }
 
 export interface AudioScheduleVoicePatchRequest {
@@ -324,7 +284,6 @@ export interface AudioScheduleVoicePatchResponse {
   readonly modifiedAtMs: number
   readonly savedAt: string
   readonly changed: boolean
-  readonly historyFileName: string | null
   readonly voiceId: number
   readonly voiceIndex: number
 }
