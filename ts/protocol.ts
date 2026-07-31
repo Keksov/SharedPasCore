@@ -264,6 +264,18 @@ export interface AudioEditorSaveRequest {
 }
 
 
+/**
+ * track-editor TE5.1 (TE-D12): validate a CANDIDATE document without writing it — the per-voice XML
+ * escape hatch splices the user's block into the current document and asks Gnaural.exe whether the
+ * result parses. The answer is the parsed schedule itself, so one round-trip both validates the text
+ * and yields the voice to put into the editor's staging copy.
+ */
+export interface AudioEditorValidateRequest {
+  /** The real file the candidate belongs to: the probe is written beside it (relative paths, roots). */
+  readonly path: string
+  readonly content: string
+}
+
 export interface AudioEditorSaveResponse {
   readonly filePath: string
   readonly modifiedAtMs: number
