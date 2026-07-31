@@ -274,6 +274,37 @@ export interface AudioEditorValidateRequest {
   /** The real file the candidate belongs to: the probe is written beside it (relative paths, roots). */
   readonly path: string
   readonly content: string
+  /**
+   * TE5.5: also parse and return the schedule. The editor lints while typing (issues only) and asks for
+   * the schedule only when it is about to accept the text — parsing runs the preparse generators, which
+   * is far too much work for a keystroke.
+   */
+  readonly withSchedule?: boolean
+}
+
+/**
+ * TE5.5: one finding of `gnaural --validate-strict`. It names the voice and the entry INDEX, never a
+ * line: the DOM reader carries no line numbers, and the editor — which has the text — maps index to
+ * line itself. Codes: `entrycount-mismatch`, `attr-missing`, `attr-not-a-number`, `below-minimum`,
+ * `above-maximum`, `no-entries`, `no-entry`.
+ */
+export interface AudioEditorValidateIssue {
+  readonly voiceId: number
+  /** -1 for an issue about the voice as a whole. */
+  readonly entryIndex: number
+  readonly code: string
+  readonly attr?: string
+  readonly value?: string
+  readonly declared?: number
+  readonly actual?: number
+  readonly min?: number
+  readonly max?: number
+}
+
+export interface AudioEditorValidateResponse {
+  readonly issues: readonly AudioEditorValidateIssue[]
+  /** Present only when `withSchedule` was asked for AND there were no issues. */
+  readonly schedule?: GnauralScheduleData
 }
 
 export interface AudioEditorSaveResponse {
