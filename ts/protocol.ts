@@ -998,6 +998,11 @@ export interface GnauralScheduleData {
   readonly overallVolL: number
   readonly overallVolR: number
   readonly stereoSwap: boolean
+  /** journal-first JF-D16: false = the schedule does NOT wrap, so the last entry is a terminal
+   *  zero-duration one carrying the last point's values (a fade at the end becomes possible).
+   *  ABSENT means cyclic — the dump emits the field only when it is off, so every schedule written
+   *  before the flag existed dumps byte-identically and its signature does not move. */
+  readonly cyclic?: boolean
   readonly voiceCount: number
   readonly voices: readonly GnauralScheduleVoice[]
 }
