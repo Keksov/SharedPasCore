@@ -394,6 +394,33 @@ export interface ProjectSectionPutRequest {
   readonly value: unknown
 }
 
+// shadow-model (SM2.1, SM-D6): the schedule SHADOW — a per-project sidecar carrying the schedule
+// WITH point ids, so ids survive a restart without being re-minted and positionally re-attached.
+// The shadow is authoritative for IDENTITY and HISTORY; the `.gnaural` stays authoritative for
+// CONTENT (SM-D1), and `sourceHash` is what tells the two apart.
+export interface ProjectShadowResponse {
+  readonly id: string
+  /** Stored shadow, or null when there is none (fresh machine, first open). */
+  readonly shadow: { readonly sourceHash: string; readonly savedAtMs: number; readonly schedule: unknown } | null
+  /** Hash of the source file right now — null when the file is gone. */
+  readonly currentHash: string | null
+  readonly currentBytes: number | null
+  /** true = the shadow describes the file's CURRENT content, so its ids may be used as they are. */
+  readonly matchesSource: boolean
+}
+
+export interface ProjectShadowPutRequest {
+  readonly id: string
+  /** The schedule in `toScheduleWithIds()` shape; null clears the shadow. */
+  readonly schedule: unknown
+}
+
+export interface ProjectShadowPutResponse {
+  readonly id: string
+  /** The hash the shadow was stamped with — null when the source file could not be read. */
+  readonly sourceHash: string | null
+}
+
 // undo-versioned-log (VL3.1, VL-D4): the per-project append-only commit log — the versioned
 // replacement for the whole-journal undo.json transport (fully removed at undo-legacy-removal).
 // Server core is MindWaveCore/server/version-log-store.ts; REST /api/projects/undo-log*.
