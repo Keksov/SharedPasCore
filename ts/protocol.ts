@@ -993,6 +993,11 @@ export interface GnauralScheduleEntry {
    *  Never produced by the FPC parser or written to .gnaural; the server is content-agnostic. */
   readonly pointId?: string
   readonly endPointId?: string
+  /** point-serial PS-D1 (owner 2026-08-07): the point's human-readable serial — unique within its
+   *  voice, never reused. Rides EXACTLY like pointId/endPointId: snapshot/shadow payloads only,
+   *  never the .gnaural file, unknown to the FPC parser. */
+  readonly pointSerial?: number
+  readonly endPointSerial?: number
 }
 
 export interface GnauralScheduleVoice {
@@ -1008,6 +1013,9 @@ export interface GnauralScheduleVoice {
   readonly totalDurationSec: number
   readonly entryCount: number
   readonly entries: readonly GnauralScheduleEntry[]
+  /** point-serial PS-D1: the voice's NEXT serial to mint — persisted so a deleted point's serial is
+   *  not reused after a restart. Snapshot/shadow payloads only, like the entries' pointSerial. */
+  readonly nextPointSerial?: number
 }
 
 export interface GnauralScheduleData {
