@@ -371,6 +371,11 @@ export interface ProjectInfo {
   /** undo-global-journal UG4.2 (req 6) + undo-legacy-removal UR-D3: on-disk size of the
    *  project's undo-log/ folder (null = none). */
   readonly undoJournalBytes: number | null
+  /** project-temp-files PTF3.1 (owner 2026-08-10: «их размер учитывался при подсчёте места,
+   *  занимаемого проектом»): the project folder on disk, recursively — journal, shadow, sections AND
+   *  the render working copies that now live in its `tmp/`. The caches keyed by the same source live
+   *  elsewhere and are added by the caller, which already holds the cache summary. */
+  readonly projectBytes: number
 }
 
 export interface ProjectOpenRequest {
