@@ -284,6 +284,25 @@ export interface SpectrogramPeaksMessage {
   readonly peaksB64: string
 }
 
+/**
+ * wav-splice-assembly SA3.1 (F-0032, SA-D5): состояние фоновой подготовки звука после правки.
+ * Каждая правка обесценивает готовый WAV каждого набора «соло», и пока подготовка не дошла до
+ * ГОТОВ по всем наборам, выход из программы теряет её. Это состояние сервер до сих пор писал
+ * только в след — владелец не имел способа узнать, что выходить рано.
+ *
+ * Сообщение НЕ является ответом на запрос: сервер шлёт его сам при каждой смене состояния.
+ * `requestId` всегда пустой и существует, чтобы union оставался единообразным для маршрутизации.
+ * ready == total (в т.ч. 0 == 0) означает «готовить нечего» — индикатор гаснет.
+ */
+export interface SpectrogramSoundPrepMessage {
+  readonly type: "spectrogram:sound-prep"
+  readonly requestId: ""
+  /** Сколько наборов «соло» уже дошло до ГОТОВ в текущей волне подготовки. */
+  readonly ready: number
+  /** Сколько наборов «соло» готовится в текущей волне. */
+  readonly total: number
+}
+
 export type SpectrogramServerMessage =
   | SpectrogramOpenedMessage
   | SpectrogramReconfiguredMessage
@@ -293,6 +312,7 @@ export type SpectrogramServerMessage =
   | SpectrogramAreaMessage
   | SpectrogramClosedMessage
   | SpectrogramErrorMessage
+  | SpectrogramSoundPrepMessage
 
 const SPECTROGRAM_CLIENT_TYPES: ReadonlySet<string> = new Set([
   "spectrogram:open",
