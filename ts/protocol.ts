@@ -195,7 +195,26 @@ export type AudioBrowserMessage =
   | AudioSleepDrowseStopRequest
   | AudioSubscribeScheduleRequest
 
-export type BrowserMessage = BodyMonitorBrowserMessage | AudioBrowserMessage
+// ── LC3.1a (план liveness-clock, решение LC-D13 — форма выбрана владельцем 2026-08-29) ──────────
+//
+// ЭХО ЖИВОСТИ КАНАЛА. Браузер шлёт `ui_echo { requestId }`, сервер отвечает `ui_echo_ack` С ТЕМ ЖЕ
+// `requestId` и ТОМУ ЖЕ сокету (`aSocket.send`, не `publish`). Работы обработчик не делает никакой.
+//
+// ЗАЧЕМ ОТДЕЛЬНАЯ РУЧКА, А НЕ ОПОРА НА СУЩЕСТВУЮЩИЙ ОТВЕТ. Замер (LC1.1/LC1.2) показал: в
+// аудио-протоколе КОРРЕЛЯЦИИ «запрос-ответ» НЕТ ВОВСЕ. `audio_status` порождают шесть чужих
+// маршрутов запуска, и по полям чужой статус от ответа на нашу команду неотличим — привязка часов
+// живости к нему дала бы ложную зелень от чужого окна. Здесь корреляция явная: чужое окно
+// сообщения с НАШИМ `requestId` породить не может.
+//
+// Третий член союза, а не член `AudioBrowserMessage`/`BodyMonitorBrowserMessage` НАРОЧНО:
+// подсемьи здесь разделяет строковый признак `type.startsWith("audio_")`, а не список, поэтому
+// добавление внутрь любой из них рассогласовало бы тип с предикатом.
+export interface UiEchoRequest {
+  readonly type: "ui_echo"
+  readonly requestId: string
+}
+
+export type BrowserMessage = BodyMonitorBrowserMessage | AudioBrowserMessage | UiEchoRequest
 
 // file-browser (FB-D1): shared shapes for the universal file-open dialog. The server's
 // FileSourceProvider produces these; the UI (via @protocol) consumes them. Defined once here so
@@ -1164,7 +1183,13 @@ export type AudioServerEvent =
   | AudioScheduleLoadedEvent
   | AudioScheduleChangedEvent
 
-export type ServerEvent = BodyMonitorServerEvent | AudioServerEvent
+/** LC3.1a (LC-D13): ответ на `ui_echo`, тому же сокету, с тем же `requestId`. См. `UiEchoRequest`. */
+export interface UiEchoAckEvent {
+  readonly type: "ui_echo_ack"
+  readonly requestId: string
+}
+
+export type ServerEvent = BodyMonitorServerEvent | AudioServerEvent | UiEchoAckEvent
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null
@@ -1191,7 +1216,12 @@ const isNumberArray = (value: unknown): value is readonly number[] => {
 }
 
 export const isBodyMonitorBrowserMessage = (value: BrowserMessage): value is BodyMonitorBrowserMessage => {
-  return !value.type.startsWith("audio_")
+  // LC3.1a: до появления третьего члена союза (`UiEchoRequest`) «не audio_» и означало
+  // «bodymonitor». Теперь нет, и предикат обязан это учитывать — иначе он врёт о типе, а врущее
+  // сужение типа опаснее отсутствующего: компилятор перестаёт спорить ровно там, где ошибся бы
+  // человек. Вызывающих у него сегодня нет ни одного (проверено по всем пяти репозиториям), но
+  // чинится он здесь и сейчас, а не оставляется ловушкой следующему.
+  return !value.type.startsWith("audio_") && value.type !== "ui_echo"
 }
 
 export const isAudioBrowserMessage = (value: BrowserMessage): value is AudioBrowserMessage => {
@@ -1201,6 +1231,14 @@ export const isAudioBrowserMessage = (value: BrowserMessage): value is AudioBrow
 export const isBrowserMessage = (value: unknown): value is BrowserMessage => {
   if (!isRecord(value)) {
     return false
+  }
+
+  // LC3.1a (LC-D13, п.3): без этой ветки `ui_echo` утонул бы в `invalid-message` — это ИЗМЕРЕНО на
+  // отвергнутых кандидатах (незнакомый тип даёт `bodymonitor_error «Unknown browser message type»`
+  // и строку в лог сервера). `requestId` обязан быть непустой строкой: пустой не отличить от
+  // отсутствующего, а на нём строится вся корреляция «наш запрос — наш ответ».
+  if (value.type === "ui_echo") {
+    return typeof value.requestId === "string" && value.requestId !== ""
   }
 
   if (value.type === "audio_start") {
