@@ -160,7 +160,7 @@ export interface SpectrogramTile {
   readonly frameStart: number
   /** Requested full-resolution frame span. */
   readonly frameCount: number
-  /** Number of frames actually emitted (== frames.length). */
+  /** Number of frames actually emitted (== the number of rows in `binsB64`). */
   readonly emittedFrameCount: number
   /** Clamped overview-pyramid tier the tile was served from. */
   readonly zoom: number
@@ -175,11 +175,18 @@ export interface SpectrogramTile {
   /**
    * SF11.6: linear-magnitude values as a base64-encoded little-endian Float32Array,
    * row-major [frame][bin], length `emittedFrameCount * binCount`. Replaces per-bin JSON
-   * (kills FloatToStrF in the worker + number parse/stringify at every hop). When present,
-   * this is the canonical bin data; `frames[].bins` is omitted.
+   * (kills FloatToStrF in the worker + number parse/stringify at every hop). This is THE
+   * bin payload: every worker tile carries it. An empty string means "no bin data" and is
+   * only ever produced by tests exercising the legacy path below.
    */
-  readonly binsB64?: string
-  readonly frames: readonly SpectrogramTileFrame[]
+  readonly binsB64: string
+  /**
+   * Legacy per-frame arrays. The worker stopped sending this field (CT-D9): it used to be
+   * emitted as a permanently empty array "for older readers", and that lie is exactly what
+   * kept a dead reader alive for two releases (F-0053). Optional here because it is absent
+   * from every live response; the renderer keeps a fallback for it, fed by its own units.
+   */
+  readonly frames?: readonly SpectrogramTileFrame[]
 }
 
 export interface SpectrogramPointResult {
