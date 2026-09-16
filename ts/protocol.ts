@@ -355,6 +355,21 @@ export interface AudioScheduleVoicePatchResponse {
 export interface AudioVoiceMuteItem {
   /** Voice INDEX in dump order (the engine's mute_voice addresses positions, not <id>). */
   readonly voiceIndex: number
+  /**
+   * new-project NP-D24: the voice's `<id>`, and the address the server PREFERS.
+   *
+   * WHY an id when the engine understands positions only. The engine plays the schedule it LOADED
+   * (`load` goes out from beginStartSequence alone); saving the file while it plays does not reload
+   * it — it only wakes the watcher, so the client gets a fresh dump of the FILE and counts indexes
+   * in it. Delete a voice mid-playback (NP5.2) and the two compositions differ: playing [A,B,C] and
+   * dumping [B,C], index 1 means C to the client and B to the engine — the toggle mutes a different
+   * voice. Given `voiceId`, the server resolves the index against the composition the engine loaded
+   * (gnaural-session getLoadedSchedule) instead of trusting the client's count.
+   *
+   * `voiceIndex` above stays REQUIRED: it is the fallback for when there is nothing to resolve
+   * against (the engine has not loaded a schedule) and the only thing an older client sends.
+   */
+  readonly voiceId?: number
   readonly muted: boolean
 }
 
