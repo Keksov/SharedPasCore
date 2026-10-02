@@ -270,6 +270,37 @@ export interface FsInfoResponse {
   readonly providers: readonly string[]
 }
 
+// NP7.16 (NP-D47, NP-D48): why the loopback browse server refused POST /fs/mkdir («Создать папку» in
+// the folder picker). The server sends it as `reason` next to `error`; the UI names the cause in its
+// own locale and never shows the server's text. One list for both sides — every provider maps its
+// own failures onto it (MindWaveCore/server/fs-browser-local.ts), the UI classifies by it
+// (GnauralCore/ui/fs-browser-api.ts).
+//  * invalid-name   — not ONE legal folder name (rule of the provider's OS);
+//  * invalid-path   — the parent is not an absolute path the provider can address;
+//  * exists         — a folder OR a file with that name is already there;
+//  * access         — the parent may not be written to (EACCES/EPERM/EROFS);
+//  * parent-missing — the parent folder is gone (or is a file now), its volume is still there;
+//  * unavailable    — the volume itself is not reachable (unplugged drive, dead network share);
+//  * other          — anything else; the raw text stays in the server log.
+export type FsCreateDirFailure =
+  | 'invalid-name'
+  | 'invalid-path'
+  | 'exists'
+  | 'access'
+  | 'parent-missing'
+  | 'unavailable'
+  | 'other'
+
+export const FS_CREATE_DIR_FAILURES: readonly FsCreateDirFailure[] = [
+  'invalid-name',
+  'invalid-path',
+  'exists',
+  'access',
+  'parent-missing',
+  'unavailable',
+  'other',
+]
+
 export interface AudioEditorDocumentResponse {
   readonly filePath: string
   readonly content: string
