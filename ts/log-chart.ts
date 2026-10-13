@@ -12,7 +12,7 @@ import {
   type LogChartPoint,
   type LogChartSeries,
   type LogChartSeriesKey,
-} from './protocol'
+} from './sensor-events'
 
 export const DEFAULT_LIVE_CHART_MAX_POINTS = 3600
 
