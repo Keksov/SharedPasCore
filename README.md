@@ -10,6 +10,8 @@ Current canonical shared units:
 - `LogCore.pas`
 - `JsonLogWriter.pas`
 - `JsonLineProtocol.pas`
+- `PatientDeadline.pas` — a wait limit that counts only the time a CPU was available (load-aware-deadlines
+  LAD2.3); its server twin is `HostKitCore/server/process-deadline.ts`
 
 Shared TypeScript (`ts/`, imported by relative path — there is no alias):
 
