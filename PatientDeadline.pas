@@ -10,6 +10,8 @@ unit PatientDeadline;
     * ждём процесс (aPid <> 0), и у него или его потомка есть поток, который готов работать и стоит в
       очереди к процессору (снимок ядра, NtQuerySystemInformation; прав администратора не надо);
     * ждём не процесс (aPid = 0), и за отрезок не простаивало ни одно ядро (GetSystemTimes);
+    * ждём процесс, который сам ждёт устройство (aWaitsForDevice), — любое из двух: его потоки спят,
+      пока голодает чужая служба связи;
     * стоял сам ожидающий: между двумя вопросами прошло больше двух шагов. Ответ за это время мог
       прийти, а прочитать его было некому.
   Узнать не удалось — отрезок засчитывается: обычные часы, а не вечное ожидание.
@@ -31,10 +33,11 @@ type
         FtickAt: QWord;
         FidleTime: QWord;
         FidleKnown: Boolean;
+        FwatchIdle: Boolean;
         function starvedSinceTick: Boolean;
     public
         { aPid — процесс, которого ждут; 0 — ждут не процесс. }
-        constructor Create(aTimeoutMs: QWord; aPid: LongWord = 0);
+        constructor Create(aTimeoutMs: QWord; aPid: LongWord = 0; aWaitsForDevice: Boolean = False);
         { Срок — заново, с этого момента. }
         procedure Restart;
         function Expired: Boolean;
@@ -186,11 +189,12 @@ end;
 {*******************************************************************************
 * Create
 *******************************************************************************}
-constructor TPatientDeadline.Create(aTimeoutMs: QWord; aPid: LongWord);
+constructor TPatientDeadline.Create(aTimeoutMs: QWord; aPid: LongWord; aWaitsForDevice: Boolean);
 begin
     inherited Create;
     FtimeoutMs := aTimeoutMs;
     Fpid := aPid;
+    FwatchIdle := (aPid = 0) or aWaitsForDevice;
     Restart;
 end;
 
@@ -202,7 +206,7 @@ begin
     FcountedMs := 0;
     FtickAt := GetTickCount64();
     FidleTime := 0;
-    FidleKnown := (Fpid = 0) and getSystemIdleTime(@FidleTime, nil, nil);
+    FidleKnown := FwatchIdle and getSystemIdleTime(@FidleTime, nil, nil);
 end;
 
 {*******************************************************************************
@@ -213,15 +217,18 @@ var
     idleTime: QWord;
     idleKnown: Boolean;
 begin
-    if Fpid <> 0 then
-        Exit(processWaitsForCpu(Fpid));
-
-    idleTime := 0;
-    idleKnown := getSystemIdleTime(@idleTime, nil, nil);
-    { Простой, который с начала работы машины равен нулю, — счётчик не работает, а не нехватка. }
-    Result := idleKnown and FidleKnown and (idleTime > 0) and (idleTime = FidleTime);
-    FidleTime := idleTime;
-    FidleKnown := idleKnown;
+    Result := False;
+    if FwatchIdle then
+    begin
+        idleTime := 0;
+        idleKnown := getSystemIdleTime(@idleTime, nil, nil);
+        { Простой, который с начала работы машины равен нулю, — счётчик не работает, а не нехватка. }
+        Result := idleKnown and FidleKnown and (idleTime > 0) and (idleTime = FidleTime);
+        FidleTime := idleTime;
+        FidleKnown := idleKnown;
+    end;
+    if (not Result) and (Fpid <> 0) then
+        Result := processWaitsForCpu(Fpid);
 end;
 
 {*******************************************************************************
